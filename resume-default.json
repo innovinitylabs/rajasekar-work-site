@@ -333,7 +333,9 @@
         "XcodeGen"
       ],
       "bullets": [
-        "Structured as an iPadOS and macOS app with a shared HardCopyCore Swift package, guided by written engineering specifications for ink input and filtering, stroke geometry, shape recognition, PDF pages, and undo/redo"
+        "Structured as a native iPadOS and macOS application in Swift and SwiftUI with a shared HardCopyCore Swift package",
+        "Implemented PDF export and page rendering with a reusable rendering architecture, preview caching, and memory and concurrency management",
+        "Maintained written engineering specifications and unit tests covering ink input and filtering, stroke geometry, shape recognition, PDF pages, and undo/redo"
       ],
       "links": []
     },

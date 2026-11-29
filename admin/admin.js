@@ -407,11 +407,32 @@
       .join("");
 
     const selSkills = new Set(profile.selectedSkills || []);
+    const skillItemsSel = (profile.options && profile.options.selectedSkillItems) || {};
     $("skills-checkboxes").innerHTML = state.master.skills
-      .map((g) => `<label class="checkbox-item">
-        <input type="checkbox" name="skill" value="${esc(g.id)}" ${selSkills.has(g.id) ? "checked" : ""} />
-        <div><strong>${esc(g.group)}:</strong> <span style="font-size:0.78rem; color:var(--muted);">${esc(g.items.join(", "))}</span></div>
-      </label>`)
+      .map((g) => {
+        const groupOn = selSkills.has(g.id);
+        const picked = skillItemsSel[g.id];
+        const itemsHtml = g.items
+          .map((item) => {
+            const on = !Array.isArray(picked) || picked.length === 0 || picked.includes(item);
+            return `<label class="checkbox-item" style="display:inline-flex; margin:0.15rem 0.75rem 0.15rem 0; width:auto;">
+              <input type="checkbox" data-skill-item="${esc(item)}" data-skill-group="${esc(g.id)}" ${on ? "checked" : ""} ${groupOn ? "" : "disabled"} />
+              <span style="font-size:0.76rem;">${esc(item)}</span></label>`;
+          })
+          .join("");
+        return `<div>
+          <label class="checkbox-item">
+            <input type="checkbox" name="skill" value="${esc(g.id)}" ${groupOn ? "checked" : ""} />
+            <div><strong>${esc(g.group)}</strong></div>
+          </label>
+          <div style="margin-left:1.4rem; margin-bottom:0.3rem;">${itemsHtml}</div>
+        </div>`;
+      })
+      .join("");
+
+    const eduSel = new Set(((profile.options && profile.options.selectedEducation) || []));
+    $("education-checkboxes").innerHTML = state.master.education
+      .map((e) => `<label class="checkbox-item"><input type="checkbox" data-opt-edu="${esc(e.id)}" ${eduSel.has(e.id) ? "checked" : ""} /><span>${esc(e.level)}${e.place ? " - " + esc(e.place) : ""}${e.meta ? " | " + esc(e.meta) : ""}</span></label>`)
       .join("");
 
     renderProjectPicker(profile);
@@ -431,15 +452,12 @@
 
   const optionsHtml = (profile) => {
     const o = profile.options || {};
-    const eduSel = new Set(o.selectedEducation || []);
     const ov = o.projectOverrides || {};
     const sc = o.showcase || {};
     const projects = (profile.selectedProjects || []).map((id) => state.master.projects.find((p) => p.id === id)).filter(Boolean);
     return `
       <div class="form-group"><label class="form-label" for="opt-display-name">Name on resume (blank = master name)</label>
         <input class="form-input" id="opt-display-name" maxlength="120" value="${esc(o.displayName || "")}" /></div>
-      <div class="form-group"><label class="form-label">Education entries (none ticked = all)</label>
-        ${state.master.education.map((e) => `<label class="checkbox-item"><input type="checkbox" data-opt-edu="${esc(e.id)}" ${eduSel.has(e.id) ? "checked" : ""} /><span>${esc(e.level)}${e.place ? " - " + esc(e.place) : ""}${e.meta ? " | " + esc(e.meta) : ""}</span></label>`).join("")}</div>
       <div class="form-group"><label class="form-label">Two-page layout, page 2 (used when Projects are "Showcase")</label>
         <input class="form-input" id="opt-sc-heading" placeholder="Heading (blank = default)" maxlength="120" value="${esc(sc.heading || "")}" style="margin-bottom:0.4rem;" />
         <textarea class="form-textarea" id="opt-sc-intro" rows="2" maxlength="600" placeholder="Introduction (blank = default)">${esc(sc.intro || "")}</textarea>
@@ -473,8 +491,23 @@
     const o = {};
     const dn = host.querySelector("#opt-display-name").value.trim();
     if (dn) o.displayName = dn;
-    const edu = [...host.querySelectorAll("[data-opt-edu]:checked")].map((i) => i.dataset.optEdu);
+    const edu = [...$("profile-editor-form").querySelectorAll("[data-opt-edu]:checked")].map((i) => i.dataset.optEdu);
     if (edu.length) o.selectedEducation = edu;
+    const skillItems = {};
+    state.master.skills.forEach((g) => {
+      if (!(p.selectedSkills || []).includes(g.id)) return;
+      const boxes = [...$("skills-checkboxes").querySelectorAll(`input[data-skill-group="${g.id}"]`)];
+      const on = boxes.filter((b) => b.checked).map((b) => b.dataset.skillItem);
+      if (on.length > 0 && on.length < boxes.length) skillItems[g.id] = on;
+    });
+    if (Object.keys(skillItems).length) o.selectedSkillItems = skillItems;
+    const projBullets = {};
+    (p.selectedProjects || []).forEach((pid) => {
+      const boxes = [...$("projects-checkboxes").querySelectorAll(`input[data-proj-id="${pid}"]`)];
+      const on = boxes.filter((b) => b.checked).map((b) => b.dataset.projBullet);
+      if (on.length > 0 && on.length < boxes.length) projBullets[pid] = on;
+    });
+    if (Object.keys(projBullets).length) o.selectedProjectBullets = projBullets;
     const sc = {};
     const h = host.querySelector("#opt-sc-heading").value.trim();
     const intro = host.querySelector("#opt-sc-intro").value.trim();
@@ -508,18 +541,36 @@
     const byId = new Map(state.master.projects.map((p) => [p.id, p]));
     const sel = (profile.selectedProjects || []).filter((id) => byId.has(id));
     const rest = state.master.projects.filter((p) => !sel.includes(p.id)).map((p) => p.id);
+    const projBulletsSel = (profile.options && profile.options.selectedProjectBullets) || {};
     const row = (id, on, idx) => {
       const p = byId.get(id);
-      return `<div class="project-order-row" data-id="${esc(id)}">
-        <label class="checkbox-item">
-          <input type="checkbox" name="project" value="${esc(id)}" ${on ? "checked" : ""} />
-          <div><strong>${esc(p.title)}</strong> <span class="admin-badge" style="font-size:0.62rem; padding:0.05rem 0.35rem;">${esc(p.status)}</span>
-            ${p.isPublic ? "" : `<span class="admin-badge" style="font-size:0.62rem; padding:0.05rem 0.35rem;">hidden on site</span>`}
-            ${p.needsReview ? `<span class="admin-badge" style="font-size:0.62rem; padding:0.05rem 0.35rem;">needs review</span>` : ""}
-          </div>
-        </label>
-        ${on ? `<button type="button" class="button button-secondary mini-btn" data-move="up" ${idx === 0 ? "disabled" : ""} aria-label="Move up">↑</button>
-        <button type="button" class="button button-secondary mini-btn" data-move="down" ${idx === sel.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button>` : ""}
+      const picked = projBulletsSel[id];
+      const techLine = (p.technologies || []).length
+        ? `<div style="font-size:0.74rem; color:var(--muted); margin-left:1.4rem; margin-bottom:0.2rem;">Tech: ${esc(p.technologies.join(", "))}</div>`
+        : "";
+      const bulletsHtml = (p.bullets || []).length
+        ? (p.bullets || [])
+            .map((b) => {
+              const bOn = !Array.isArray(picked) || picked.length === 0 || picked.includes(b);
+              return `<label class="checkbox-item" style="margin-left:1.4rem;">
+                <input type="checkbox" data-proj-bullet="${esc(b)}" data-proj-id="${esc(id)}" ${bOn ? "checked" : ""} ${on ? "" : "disabled"} />
+                <span style="font-size:0.76rem;">${esc(b)}</span></label>`;
+            })
+            .join("")
+        : "";
+      return `<div style="margin-bottom:0.45rem;">
+        <div class="project-order-row" data-id="${esc(id)}">
+          <label class="checkbox-item">
+            <input type="checkbox" name="project" value="${esc(id)}" ${on ? "checked" : ""} />
+            <div><strong>${esc(p.title)}</strong> <span class="admin-badge" style="font-size:0.62rem; padding:0.05rem 0.35rem;">${esc(p.status)}</span>
+              ${p.isPublic ? "" : `<span class="admin-badge" style="font-size:0.62rem; padding:0.05rem 0.35rem;">hidden on site</span>`}
+              ${p.needsReview ? `<span class="admin-badge" style="font-size:0.62rem; padding:0.05rem 0.35rem;">needs review</span>` : ""}
+            </div>
+          </label>
+          ${on ? `<button type="button" class="button button-secondary mini-btn" data-move="up" ${idx === 0 ? "disabled" : ""} aria-label="Move up">↑</button>
+          <button type="button" class="button button-secondary mini-btn" data-move="down" ${idx === sel.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button>` : ""}
+        </div>
+        ${techLine}${bulletsHtml}
       </div>`;
     };
     $("projects-checkboxes").innerHTML = sel.map((id, i) => row(id, true, i)).join("") + rest.map((id) => row(id, false, -1)).join("");
@@ -723,8 +774,8 @@
     state.lastError = null;
     captureActiveProfile();
     const p = getActiveProfile();
-    // enabling/disabling bullet boxes depends on the experience checkbox
-    if (target && target.name === "exp") renderActiveProfile();
+    // enabling/disabling bullet boxes depends on the experience/skill checkbox
+    if (target && (target.name === "exp" || target.name === "skill")) renderActiveProfile();
     else if (target && target.name === "project") { renderProjectPicker(p); renderProfileOptions(p); renderLivePreview(); }
     else renderLivePreview();
     renderProfileList();

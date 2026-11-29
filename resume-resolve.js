@@ -224,12 +224,21 @@
         ? profile.selectedSkills
         : master.skills.map((s) => s.id)
     );
+    const skillItemsSel = options.selectedSkillItems || {};
     const skills = master.skills
       .filter((g) => skillIds.has(g.id))
-      .map((g) => ({ group: g.group, items: [...g.items] }));
+      .map((g) => {
+        const picked = skillItemsSel[g.id];
+        const items =
+          Array.isArray(picked) && picked.length > 0
+            ? g.items.filter((item) => picked.includes(item))
+            : [...g.items];
+        return { group: g.group, items: items.length ? items : [...g.items] };
+      });
 
     // Projects follow the profile's own order so a profile can prioritise.
     const projectsById = new Map(master.projects.map((p) => [p.id, p]));
+    const projBulletsSel = options.selectedProjectBullets || {};
     const projects = (profile.selectedProjects || [])
       .map((id) => projectsById.get(id))
       .filter(Boolean)
@@ -237,17 +246,24 @@
         const ov = (options.projectOverrides || {})[p.id] || {};
         return { ...p, ov };
       })
-      .map(({ ov, ...p }) => ({
-        id: p.id,
-        title: p.title,
-        status: p.status,
-        role: ov.role || p.role,
-        period: p.period,
-        description: ov.description || p.description,
-        technologies: [...p.technologies],
-        bullets: ov.bullets ? [...ov.bullets] : [...p.bullets],
-        links: visibleLinks(p.links).map((l) => ({ label: l.label, url: l.url })),
-      }));
+      .map(({ ov, ...p }) => {
+        const pickedBullets = projBulletsSel[p.id];
+        const baseBullets =
+          Array.isArray(pickedBullets) && pickedBullets.length > 0
+            ? p.bullets.filter((b) => pickedBullets.includes(b))
+            : [...p.bullets];
+        return {
+          id: p.id,
+          title: p.title,
+          status: p.status,
+          role: ov.role || p.role,
+          period: p.period,
+          description: ov.description || p.description,
+          technologies: [...p.technologies],
+          bullets: ov.bullets ? [...ov.bullets] : baseBullets.length ? baseBullets : [...p.bullets],
+          links: visibleLinks(p.links).map((l) => ({ label: l.label, url: l.url })),
+        };
+      });
 
     return {
       profileId: profile.id,
