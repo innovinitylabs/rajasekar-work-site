@@ -189,11 +189,13 @@
         "TypeScript",
         "Tailwind CSS",
         "Framer Motion",
-        "Web Workers"
+        "Web Workers",
+        "Cloudflare R2"
       ],
       "bullets": [
         "Built the Perception Engine: import artwork, define perceptual states, rotate or snap between them, and export a standalone offline HTML file or a JSON configuration",
-        "Built an image-preparation tool that converts to AVIF, WebP, PNG, and JPEG in the browser using a Web Worker, with side-by-side comparison and size metrics"
+        "Built an image-preparation tool that converts to AVIF, WebP, PNG, and JPEG in the browser using a Web Worker, with side-by-side comparison and size metrics",
+        "Stores and serves artwork assets from Cloudflare R2 object storage (S3-compatible)"
       ],
       "links": [
         {
@@ -416,7 +418,8 @@
       "group": "Cloud and Data Platforms",
       "items": [
         "Neon",
-        "Vercel"
+        "Vercel",
+        "Cloudflare R2"
       ]
     },
     {
