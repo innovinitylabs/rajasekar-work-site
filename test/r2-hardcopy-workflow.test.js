@@ -106,10 +106,12 @@ test("Data Engineer PDF includes Cloudflare R2 and Hard COpy, and detailed PDF i
 test("Admin UI separates experience, skill groups/items, independent projects/bullets, and education", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "admin", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(__dirname, "..", "admin", "admin.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "admin", "admin.css"), "utf8");
   assert.ok(html.includes('id="experience-checkboxes"'));
   assert.ok(html.includes('id="skills-checkboxes"'));
   assert.ok(html.includes('id="projects-checkboxes"'));
   assert.ok(html.includes('id="education-checkboxes"'));
   assert.ok(js.includes("data-skill-item"));
   assert.ok(js.includes("data-proj-bullet"));
+  assert.ok(!/\.checkbox-tree\s*\{[^}]*max-height:\s*240px/.test(css), "checklist containers must not clip items at 240px");
 });

@@ -296,10 +296,13 @@
 .checkbox-tree {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  max-height: 240px;
-  overflow-y: auto;
-  padding-right: 0.25rem;
+  gap: 0.65rem;
+  max-height: none;
+  overflow: visible;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-strong);
 }
 
 .checkbox-item {
